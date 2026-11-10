@@ -1,0 +1,8 @@
+name=Bandits - Stealth AI
+id=UnscriptedApocalypseAwareness
+require=\Bandits2
+loadModAfter=\Bandits2
+incompatible=\YANMCBanditsCore
+versionMin=42.21
+versionMax=42.22.99
+description=Hostile Bandits investigate what they see or hear instead of receiving a live player location through the ordinary target lookup.

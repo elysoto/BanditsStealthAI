@@ -1,0 +1,8 @@
+name=Bandits - Stealth AI - HEF Compatibility
+id=BanditsStealthAIHEF
+require=\HelicopterEventExpansionFramework,\Bandits2,\UnscriptedApocalypseAwareness
+loadModAfter=\HelicopterEventExpansionFramework,\Bandits2,\UnscriptedApocalypseAwareness
+incompatible=\HEFBanditsYANMCCompatibility
+versionMin=42.21
+versionMax=42.22.99
+description=Optional HEF integration for Bandits - Stealth AI. Excludes Bandits NPCs from HEF's direct zombie-only targeting and effects. Do not enable alongside HEF - Bandits and YANMC Compatibility.
