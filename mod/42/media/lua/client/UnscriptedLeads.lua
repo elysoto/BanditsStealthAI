@@ -87,7 +87,11 @@ function A.getInitialLead(actor,brain,state,now)
     local lead=state.initialLead or (data and data.BSASpawnObjective)
     if lead then
         if finite(lead.at) and finite(lead.x) and finite(lead.y) and finite(lead.z)
-            and now>=lead.at and now-lead.at<=LEAD_TTL then state.initialLead=lead;return lead end
+            and now>=lead.at and now-lead.at<=LEAD_TTL then
+            state.initialLead=lead
+            if finite(lead.readyAt) and now<lead.readyAt then return nil end
+            return lead
+        end
         A.finishInitialLead(actor,state,"expired")
         return nil
     end
@@ -114,6 +118,7 @@ function A.getInitialLead(actor,brain,state,now)
             if dx*dx+dy*dy<=maxDist*maxDist and math.abs(actor:getZ()-w.pz)<=1 then selected=w;break end
         end
     end
+    local scenario=selected~=nil
     if not selected then
         -- Week One assigns an occupation; leave its other NPCs to their own events.
         if brain.occupation~=nil or not BanditCustom or type(BanditCustom.ClanGet)~="function" then return nil end
@@ -124,9 +129,17 @@ function A.getInitialLead(actor,brain,state,now)
         if ZombRand(2)~=0 then return nil end
         selected=current
     end
-    local target=usablePoint(selected)
-    state.initialLead={x=target.x,y=target.y,z=target.z,at=now}
+    local target=selected
+    local readyAt=now
+    if scenario then
+        -- Keep the house as the destination; nearby random points can finish
+        -- the objective before the group has actually searched the house.
+        readyAt=now+(3+ZombRand(8))*1000
+    end
+    target=usablePoint(target)
+    state.initialLead={x=target.x,y=target.y,z=target.z,at=now,readyAt=readyAt}
     mod.BSASpawnObjective=state.initialLead
     print("[Bandits Stealth AI] Search objective assigned.")
-    return state.initialLead
+    if now>=readyAt then return state.initialLead end
+    return nil
 end

@@ -406,15 +406,27 @@ b=brain('assault');s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
 TEST_GMD.EventBuildings[1]={event='home',x=12,y=13}
 assert(BWOEvents.SpawnGroup({name='Criminals',cid='criminal',program='Bandit',d=35})=='spawned')
 assert(TEST_ORIGINAL==1)
+ZombRand=function(n) if n==8 then return 0 else return 1 end end
 b=brain('criminal','None');b.hostileP=false;s=fresh(b);lead=U.getInitialLead(a,b,s,100000)
-assert(lead and lead.x==12 and lead.y==13)
+assert(not lead and s.initialLead.x==12 and s.initialLead.y==13 and s.initialLead.readyAt==103000)
+assert(not U.getInitialLead(a,b,s,102999))
+assert(U.getInitialLead(a,b,s,103000)==s.initialLead)
 -- Exercise Bandits' installed target selection with Week One's actual flags.
 b=brain('criminal','None');b.hostileP=false;fresh(b);U.memory[a]=nil;a.visible=false
 local target,enemy=BanditUtils.GetTarget(a,{mustSee=true})
+assert(not target.x and not enemy)
+SM_AWARE.clock(103000)
+target,enemy=BanditUtils.GetTarget(a,{mustSee=true})
 assert(target.x==12 and target.y==13 and not target.id and not enemy)
+SM_AWARE.clock(100000)
 TEST_GMD.Variant=2
 assert(BWOEvents.SpawnGroup({name='Debt Collectors',cid='debt',program='Bandit',d=48})=='spawned')
-b=brain('debt','None');b.hostileP=false;s=fresh(b);assert(U.getInitialLead(a,b,s,100000).x==12)
+b=brain('debt','None');b.hostileP=false;s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
+assert(s.initialLead.x==12 and U.getInitialLead(a,b,s,103000)==s.initialLead)
+ZombRand=function(n) if n==8 then return 7 else return 1 end end
+b=brain('debt','None');b.hostileP=false;s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
+assert(s.initialLead.x==12 and s.initialLead.y==13 and s.initialLead.readyAt==110000)
+assert(not U.getInitialLead(a,b,s,109999) and U.getInitialLead(a,b,s,110000)==s.initialLead)
 b=brain('debt','None');s=fresh(b);assert(not U.getInitialLead(a,b,s,131000))
 TEST_GMD.Variant=3
 BWOEvents.SpawnGroup({name='Criminals',cid='unrelated',program='Bandit',d=35})
@@ -467,13 +479,16 @@ local oldCell=getCell
 getCell=function() return {getGridSquare=function(_,x,y,z)
     return {isFree=function() return not (x==12 and y==13) end}
 end} end
+ZombRand=function() return 0 end
 SM_AWARE.clock(180000);SM_AWARE.player.x=30;a.x=0;a.visible=false
 TEST_GMD.Variant=2
 BWOEvents.SpawnGroup({name='Debt Collectors',cid='blocked',program='Bandit',d=48})
 local b={hostile=true,hostileP=false,program={name='Bandit'},cid='blocked',occupation='None',born=180000/3600000}
 a.brain=b;a.moddata={};local state={brain=b}
-local lead=U.getInitialLead(a,b,state,180000)
-assert(lead and (lead.x~=12 or lead.y~=13))
+assert(not U.getInitialLead(a,b,state,180000))
+local lead=state.initialLead
+assert(lead and (math.floor(lead.x)~=12 or math.floor(lead.y)~=13))
+assert(U.getInitialLead(a,b,state,183000)==lead)
 getCell=oldCell
 -- Repeated movement attempts with no progress eventually abandon the objective.
 U.originalMain=nil;U.searchWrapper=nil
@@ -518,5 +533,10 @@ set('shown','icon',0,1,1,{},'Home');assert(BanditEventMarkerHandler.markers.show
 SandboxVars.BanditsStealthAI=nil
 set('default','icon',100,1,1,{},'Home');assert(MARKER_CREATED==1)
 """,'marker hiding, delegation and existing marker suppression')
-print('PASS Bandits '+version+': scoped target selection, visibility, sound, search and shot guards')
+run("TEST_HEF_OLD_REQUIRE=require; require=function() end; HTT={}",'HEF warning fixture')
+run((ROOT/'hef/42/media/lua/shared/BanditsStealthHEFWarning.lua').read_text(encoding='utf8'),'HEF warning guard')
+hef_warning=workshop/'3672792485/mods/Helicopter Event Expansion Framework/42.13.0/media/lua/client/HTT_ClientPhotosensitivityWarning.lua'
+run(hef_warning.read_text(encoding='utf8'),'installed HEF warning')
+run("assert(HTT._photosensitivityWarningLoaded); require=TEST_HEF_OLD_REQUIRE",'HEF warning stays suppressed')
+print('PASS Bandits '+version+': scoped target selection, visibility, sound, search, shot guards and HEF warning guard')
 jpype.shutdownJVM();cache.cleanup()

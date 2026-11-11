@@ -7,7 +7,7 @@ not activate there.
 
 The package includes an optional **Bandits Stealth AI - HEF Compatibility**
 entry. Enable it with HEF to exclude Bandits NPCs from HEF's direct zombie-only
-effects. It cannot be combined with HEF - Bandits and YANMC Compatibility,
+effects and suppress HEF's photosensitivity dialog. It cannot be combined with HEF - Bandits and YANMC Compatibility,
 which overlays the same HEF files. Neither entry changes HEF's schedule when
 YANMC is absent. Environmental fire and explosions can still harm NPCs.
 
@@ -40,7 +40,8 @@ YANMC is absent. Environmental fire and explosions can still harm NPCs.
   to investigate (50% chance). Cash-Out criminal and Drunkard debt-collector spawn events
   open brief matching windows; a unique registered home is preferred, with the
   player's event-time position as fallback. Every eligible scenario match gets
-  a lead. Other Week One groups do not qualify
+  the home as a search point and starts after a staggered 3–10 second
+  normal-speed delay. Other Week One groups do not qualify
   for the automatic-assault filter. Bandits assault-clan candidates without a
   Week One occupation receive the player's position when first observed, not a
   live target. Matching is approximate and may include or miss NPCs. Objectives

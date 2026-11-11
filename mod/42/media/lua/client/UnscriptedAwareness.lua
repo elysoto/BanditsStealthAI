@@ -274,6 +274,7 @@ local function deferHiddenNPC(actor,target,enemy,playerTarget)
     local program=brain and brain.program
     local name=type(program)=="table" and program.name or program
     if not state or state.brain~=brain or not state.initialLead or name~="Bandit"
+        or (finite(state.initialLead.readyAt) and nowActive()<state.initialLead.readyAt)
         or not eligible(actor,brain) or type(target)~="table" or not finite(target.dist)
         or target.dist<=12 or not enemy or not instanceof(enemy,"IsoZombie")
         or type(playerTarget)~="table" or not playerTarget.x or not playerTarget.y or not playerTarget.z then return false end
