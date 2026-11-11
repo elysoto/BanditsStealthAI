@@ -1,0 +1,5 @@
+{
+  "Sandbox_BanditsStealthAI": "Bandits Stealth AI",
+  "Sandbox_BanditsStealthAI.HideMarkers": "Hide Bandits and Week One markers",
+  "Sandbox_BanditsStealthAI.HideMarkers_tooltip": "Hide event markers, including Home and NPC arrivals. Turn off to use Bandits' arrival icon setting. Does not affect spawns or events."
+}

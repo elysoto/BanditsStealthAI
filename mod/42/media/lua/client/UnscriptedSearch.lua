@@ -15,10 +15,38 @@ local original=A.originalMain
 local offsets={{0,0},{4,0},{0,4},{-4,0},{0,-4}}
 A.searchWrapper=function(actor,...)
     local result=original(actor,...)
+    -- Bandits' player-target movement uses a 20-tick task so it can track a
+    -- moving target. Our anonymous lead is fixed; repeatedly canceling its
+    -- path that quickly can keep restarting the pathfinder near the spawn.
+    -- Match Bandits' ordinary location-movement duration, without touching
+    -- live targets, other tasks, or another mod's longer timeout.
+    local brain=BanditBrain.Get(actor);local state=A.memory and A.memory[actor]
+    local lead=state and state.brain==brain and state.initialLead
+    if lead and type(result)=="table" and type(result.tasks)=="table" then
+        for _,task in ipairs(result.tasks) do
+            if type(task)=="table" and task.action=="Move" and not task.tid and not task.isPlayer
+                and task.x==lead.x and task.y==lead.y and task.z==lead.z
+                and type(task.time)=="number" then
+                if task.time<115 then task.time=115 end
+                if not lead.started then
+                    lead.started=true
+                    print("[Bandits Stealth AI] Search objective movement requested.")
+                end
+                local x,y,z=actor:getX(),actor:getY(),actor:getZ()
+                if lead.lastX and lead.lastY and lead.lastZ==z and (x-lead.lastX)^2+(y-lead.lastY)^2<.25 then
+                    lead.stuck=(lead.stuck or 0)+1
+                else lead.stuck=0 end
+                lead.lastX,lead.lastY,lead.lastZ=x,y,z
+                if lead.stuck>=12 then
+                    if A.finishInitialLead then A.finishInitialLead(actor,state,"stopped after repeated lack of progress") end
+                    return {status=true,next="Main",tasks={{action="Time",anim="Shrug",time=200}}}
+                end
+            end
+        end
+    end
     if type(result)~="table" or result.status~=true or result.next~="Main" or type(result.tasks)~="table" or #result.tasks~=1 then return result end
     local idle=result.tasks[1]
     if not idle or idle.action~="Time" or idle.anim~="Shrug" then return result end
-    local brain=BanditBrain.Get(actor);local state=A.memory and A.memory[actor]
     local point=state and state.brain==brain and state.search
     local now=A.now()
     local subjectOK,subjectValid=true,true

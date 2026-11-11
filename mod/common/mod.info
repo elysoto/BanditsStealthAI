@@ -1,4 +1,4 @@
-name=Bandits - Stealth AI
+name=Bandits Stealth AI
 id=UnscriptedApocalypseAwareness
 require=\Bandits2
 loadModAfter=\Bandits2

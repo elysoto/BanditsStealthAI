@@ -1,0 +1,6 @@
+VERSION = 1,
+
+option BanditsStealthAI.HideMarkers = {
+    type = boolean, default = true,
+    page = BanditsStealthAI, translation = BanditsStealthAI.HideMarkers,
+}

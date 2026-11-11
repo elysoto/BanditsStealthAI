@@ -216,7 +216,7 @@ assert(result.next=='Main' and #result.tasks==0 and not a.brain.hostileP and a.b
 A.los('Clear')
 """,'installed Week One Survivor and Inhabitant transitions')
 run("""
-ZombiePrograms={Bandit={Main=function() if SM_TEST_BUSY then return {status=true,next='Main',tasks={{action='Attack'}}} end return {status=true,next='Main',tasks={{action='Time',anim='Shrug',time=200}}} end}}
+ZombiePrograms={Bandit={Main=function() if SM_TEST_LEAD then return {status=true,next='Main',tasks={SM_TEST_LEAD}} end if SM_TEST_BUSY then return {status=true,next='Main',tasks={{action='Attack'}}} end return {status=true,next='Main',tasks={{action='Time',anim='Shrug',time=200}}} end}}
 BanditUtils.GetMoveTask=function(_,x,y,z,_,dist) return {action='Move',x=x,y=y,z=z,time=200} end
 """,'search fixtures')
 run((ROOT/'mod/42/media/lua/client/UnscriptedSearch.lua').read_text(encoding='utf8'),'search adapter')
@@ -239,6 +239,20 @@ local alive=player.isAlive;player.isAlive=function() error('unavailable player')
 assert(ZombiePrograms.Bandit.Main(actor).tasks[1].anim=='Shrug');player.isAlive=alive
 SM_AWARE.clock(76000);assert(ZombiePrograms.Bandit.Main(actor).tasks[1].anim=='Shrug')
 """,'bounded interruptible search')
+run("""
+local a=SM_AWARE.actor;local U=UnscriptedAwareness
+a.brain={hostile=true,program={name='Bandit'}}
+U.memory[a]={brain=a.brain,initialLead={x=40,y=50,z=0}}
+SM_TEST_LEAD={action='Move',time=20,x=40,y=50,z=0,tid=false,isPlayer=false}
+assert(ZombiePrograms.Bandit.Main(a).tasks[1].time==115)
+SM_TEST_LEAD={action='Move',time=20,x=40,y=50,z=0,tid=7,isPlayer=true}
+assert(ZombiePrograms.Bandit.Main(a).tasks[1].time==20)
+SM_TEST_LEAD={action='Move',time=20,x=41,y=50,z=0,tid=false,isPlayer=false}
+assert(ZombiePrograms.Bandit.Main(a).tasks[1].time==20)
+SM_TEST_LEAD={action='Move',time=200,x=40,y=50,z=0,tid=false,isPlayer=false}
+assert(ZombiePrograms.Bandit.Main(a).tasks[1].time==200)
+SM_TEST_LEAD=nil
+""",'fixed lead movement gets a longer path without changing live targets')
 run("""
 SHOT_CALLS=0;SHOT_HITS=0
 BanditUtils.ManageLineOfFire=function() SHOT_HITS=SHOT_HITS+1 end
@@ -357,5 +371,152 @@ for wrapper in sorted(overlay.rglob('HTT_*.lua')):
  if ']====]' in original: raise AssertionError('HEF source contains reserved delimiter')
  run('local source=[====['+original+']====]; local transformed=BanditsStealthHEF.Transform("'+relative+'",source); local chunk,err=loadstring(transformed); assert(chunk,err)', 'HEF transform '+relative)
 run("assert(not pcall(BanditsStealthHEF.Transform,'server/HTT_ServerSupport.lua','upstream changed'))",'HEF changed hook detection')
+run("""
+local a=SM_AWARE.actor
+function a:getModData() self.moddata=self.moddata or {};return self.moddata end
+getSpecificPlayer=function() return SM_AWARE.player end
+isModActivated=function(name) return name=='BanditsWeekOne' end
+ZombRand=function() return 0 end
+BanditCustom={ClanGet=function(cid) return {spawn={assault=cid=='assault'}} end}
+BWOVariants={{name='The Cash-Out'},{name='The Drunkard'},{name='Other'}}
+TEST_GMD={Variant=1,EventBuildings={}}
+GetBWOModData=function() return TEST_GMD end
+BWOEvents={SpawnGroup=function(params) TEST_ORIGINAL=(TEST_ORIGINAL or 0)+1;return 'spawned' end}
+""",'lead fixtures')
+run((ROOT/'mod/42/media/lua/client/UnscriptedLeads.lua').read_text(encoding='utf8'),'initial lead adapter')
+run("""
+local a=SM_AWARE.actor;local p=SM_AWARE.player;local U=UnscriptedAwareness
+SM_AWARE.clock(100000);a.x=0;a.y=0;a.z=0;p.x=20;p.y=0;p.z=0
+local function brain(cid,occupation)
+ return {hostile=true,hostileP=true,program={name='Bandit'},cid=cid,occupation=occupation,born=100000/3600000}
+end
+local function fresh(b) a.brain=b;a.moddata={};return {brain=b} end
+local b=brain('assault');local s=fresh(b)
+local lead=U.getInitialLead(a,b,s,100000);assert(lead and lead.x==20)
+p.x=30;assert(U.getInitialLead(a,b,s,101000).x==20)
+local restored=U.getInitialLead(a,b,{},101000);assert(restored and restored.x==20) -- bounded cache eviction
+assert(U.getInitialLead(a,b,s,701000)==nil)
+assert(U.getInitialLead(a,b,{},701000)==nil) -- never grants twice after expiration
+b=brain('assault');b.born=0;s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
+b=brain('other');s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
+b=brain('assault','None');s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
+b=brain('assault');b.hostile=false;b.hostileP=false;s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
+ZombRand=function() return 1 end
+b=brain('assault');s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
+TEST_GMD.EventBuildings[1]={event='home',x=12,y=13}
+assert(BWOEvents.SpawnGroup({name='Criminals',cid='criminal',program='Bandit',d=35})=='spawned')
+assert(TEST_ORIGINAL==1)
+b=brain('criminal','None');b.hostileP=false;s=fresh(b);lead=U.getInitialLead(a,b,s,100000)
+assert(lead and lead.x==12 and lead.y==13)
+-- Exercise Bandits' installed target selection with Week One's actual flags.
+b=brain('criminal','None');b.hostileP=false;fresh(b);U.memory[a]=nil;a.visible=false
+local target,enemy=BanditUtils.GetTarget(a,{mustSee=true})
+assert(target.x==12 and target.y==13 and not target.id and not enemy)
+TEST_GMD.Variant=2
+assert(BWOEvents.SpawnGroup({name='Debt Collectors',cid='debt',program='Bandit',d=48})=='spawned')
+b=brain('debt','None');b.hostileP=false;s=fresh(b);assert(U.getInitialLead(a,b,s,100000).x==12)
+b=brain('debt','None');s=fresh(b);assert(not U.getInitialLead(a,b,s,131000))
+TEST_GMD.Variant=3
+BWOEvents.SpawnGroup({name='Criminals',cid='unrelated',program='Bandit',d=35})
+b=brain('unrelated','None');s=fresh(b);assert(not U.getInitialLead(a,b,s,100000))
+-- Actual target lookups use the fixed lead, and seeing the player replaces it.
+ZombRand=function() return 0 end
+SM_AWARE.clock(140000);a.visible=false;p.x=20
+b=brain('assault');b.born=140000/3600000;fresh(b);U.memory[a]=nil
+local target=U.lookup(a,{mustSee=true},function() return {x=999} end)
+assert(target.x==20 and target.id==false and target.player==false)
+p.x=25;target=U.lookup(a,{mustSee=true},function() return {x=999} end);assert(target.x==20)
+U.memory[a].sound={x=7,y=0,z=0,at=140000,serial=100,observerZ=0}
+target=U.lookup(a,{mustSee=true},function() return {x=999} end)
+assert(target.x==7 and U.memory[a].initialLead) -- hearing interrupts, not deletes, the objective
+a.visible=true;p.x=10;target=U.lookup(a,{mustSee=true},function() return {x=999} end)
+assert(target.x==10 and target.player==true and U.memory[a].initialLead)
+a.visible=false;p.x=40;SM_AWARE.clock(153000)
+target=U.lookup(a,{mustSee=true},function() return {x=999} end)
+assert(target.x==20 and not target.id) -- the fixed objective resumes after sight expires
+a.x=20;target=U.lookup(a,{mustSee=true},function() return {x=999} end)
+assert(not target.x and not U.memory[a].initialLead and a.moddata.BSASpawnObjective==nil)
+""",'one-time assault and scenario leads')
+run("""
+local A=SM_AWARE;local U=UnscriptedAwareness;local actor=A.actor;local player=A.player
+A.clock(170000);A.los('Blocked');actor.x=0;actor.y=0;actor.z=0;actor.visible=true;player.x=100
+local brain={hostile=true,program={name='Bandit'}};actor.brain=brain;actor.moddata={BSASpawnLeadChecked=true}
+local lead={x=35,y=0,z=0,at=170000};U.memory[actor]={brain=brain,initialLead=lead,consumed=0}
+local npc={kind='IsoZombie',brain={hostile=false},x=15,y=0,z=0,getX=function(self) return self.x end,
+ getY=function(self) return self.y end,getZ=function(self) return self.z end}
+actor.getAttackedBy=function(self) return self.attacker end
+BanditZombie.Cache[99]=npc
+local old=BanditUtils.GetClosestEnemyBanditLocation
+BanditUtils.GetClosestEnemyBanditLocation=function() return {id=99,x=npc.x,y=0,z=0,dist=npc.x} end
+local target,enemy=BanditUtils.GetTarget(actor,{mustSee=true})
+assert(target.x==35 and not enemy) -- distant NPC through a wall
+A.los('ClearThroughClosedDoor');target,enemy=BanditUtils.GetTarget(actor,{mustSee=true});assert(target.x==35 and not enemy)
+A.los('Blocked');npc.brain=nil;target,enemy=BanditUtils.GetTarget(actor,{mustSee=true});assert(enemy==npc) -- ordinary zombies unchanged
+npc.brain={hostile=false}
+npc.x=10;target,enemy=BanditUtils.GetTarget(actor,{mustSee=true});assert(enemy==npc) -- close threat
+npc.x=15;A.los('Clear');target,enemy=BanditUtils.GetTarget(actor,{mustSee=true});assert(enemy==npc) -- visible NPC
+A.los('Blocked');actor.attacker=npc;target,enemy=BanditUtils.GetTarget(actor,{mustSee=true});assert(enemy==npc) -- attacker
+actor.attacker=nil;actor.getAttackedBy=nil;target,enemy=BanditUtils.GetTarget(actor,{mustSee=true});assert(enemy==npc) -- missing API fails open
+actor.getAttackedBy=function(self) return self.attacker end;U.memory[actor].initialLead=nil
+target,enemy=BanditUtils.GetTarget(actor,{mustSee=true});assert(enemy==npc) -- no active objective
+BanditUtils.GetClosestEnemyBanditLocation=old;BanditZombie.Cache[99]=nil;A.los('Clear')
+""",'objective pursuit ignores only distant hidden NPCs')
+run("""
+local a=SM_AWARE.actor;local U=UnscriptedAwareness
+local oldCell=getCell
+getCell=function() return {getGridSquare=function(_,x,y,z)
+    return {isFree=function() return not (x==12 and y==13) end}
+end} end
+SM_AWARE.clock(180000);SM_AWARE.player.x=30;a.x=0;a.visible=false
+TEST_GMD.Variant=2
+BWOEvents.SpawnGroup({name='Debt Collectors',cid='blocked',program='Bandit',d=48})
+local b={hostile=true,hostileP=false,program={name='Bandit'},cid='blocked',occupation='None',born=180000/3600000}
+a.brain=b;a.moddata={};local state={brain=b}
+local lead=U.getInitialLead(a,b,state,180000)
+assert(lead and (lead.x~=12 or lead.y~=13))
+getCell=oldCell
+-- Repeated movement attempts with no progress eventually abandon the objective.
+U.originalMain=nil;U.searchWrapper=nil
+ZombiePrograms={Bandit={Main=function() return {status=true,next='Main',tasks={
+    {action='Move',time=20,x=lead.x,y=lead.y,z=lead.z,tid=false,isPlayer=false}}} end}}
+U.memory[a]=state
+""",'blocked destination and stalled movement fixture')
+run((ROOT/'mod/42/media/lua/client/UnscriptedSearch.lua').read_text(encoding='utf8'),'stalled objective adapter')
+run("""
+local a=SM_AWARE.actor
+for i=1,12 do assert(ZombiePrograms.Bandit.Main(a).tasks[1].action=='Move') end
+local stopped=ZombiePrograms.Bandit.Main(a)
+assert(stopped.tasks[1].action=='Time' and a.moddata.BSASpawnObjective==nil)
+""",'stalled objective eventually stops retrying')
+run("""
+Events.EveryTenMinutes={Add=function() end}
+SandboxVars={BanditsStealthAI={HideMarkers=true}}
+MARKER_RENDERED=0;MARKER_CREATED=0
+BanditEventMarker={maxRange=1500,iconSize=96,render=function() MARKER_RENDERED=MARKER_RENDERED+1 end}
+function BanditEventMarker:new(...)
+ MARKER_CREATED=MARKER_CREATED+1
+ return {setDuration=function(self,n) self.duration=n end,update=function() end}
+end
+BanditUtils.DistTo=function() return 1 end
+getCore=function() return {getScreenWidth=function() return 1024 end} end
+getTexture=function(icon) return icon end
+function SM_AWARE.player:getModData() return {} end
+""",'marker fixtures')
+markerSource=(workshop/'3268487204/mods/Bandits'/version/'media/lua/client/BanditEventMarkerHandler.lua').read_text(encoding='utf8')
+run(markerSource,'installed Bandits marker handler')
+run((ROOT/'mod/42/media/lua/client/UnscriptedMarkers.lua').read_text(encoding='utf8'),'marker adapter')
+run("""
+local set=BanditEventMarkerHandler.set
+set('hidden','icon',100,1,1,{},'Home');assert(MARKER_CREATED==0)
+BanditEventMarker.render({});assert(MARKER_RENDERED==0)
+SandboxVars.BanditsStealthAI.HideMarkers=false
+set('shown','icon',100,1,1,{},'Home');assert(MARKER_CREATED==1)
+BanditEventMarker.render({});assert(MARKER_RENDERED==1)
+SandboxVars.BanditsStealthAI.HideMarkers=true
+BanditEventMarker.render({});assert(MARKER_RENDERED==1)
+set('shown','icon',0,1,1,{},'Home');assert(BanditEventMarkerHandler.markers.shown.duration==0)
+SandboxVars.BanditsStealthAI=nil
+set('default','icon',100,1,1,{},'Home');assert(MARKER_CREATED==1)
+""",'marker hiding, delegation and existing marker suppression')
 print('PASS Bandits '+version+': scoped target selection, visibility, sound, search and shot guards')
 jpype.shutdownJVM();cache.cleanup()

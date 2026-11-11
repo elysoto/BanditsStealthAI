@@ -10,7 +10,7 @@ A.warnings=A.warnings or {}
 function A.warn(key,message)
     if A.warnings[key] then return end
     A.warnings[key]=true
-    print("[Bandits - Stealth AI] "..message)
+    print("[Bandits Stealth AI] "..message)
 end
 A.memory = A.memory or {}
 A.memoryRing = A.memoryRing or {}
@@ -218,6 +218,8 @@ function A.lookup(actor, config, fallback)
     local now=nowActive()
     local state=actorState(actor,brain)
     local x,y,z=actor:getX(),actor:getY(),actor:getZ()
+    local initialLead
+    if type(A.getInitialLead)=="function" then initialLead=A.getInitialLead(actor,brain,state,now) end
     local players=BanditPlayer.GetPlayers()
     local closest,distSq
     for i=0,players:size()-1 do
@@ -253,7 +255,35 @@ function A.lookup(actor, config, fallback)
     end
     state.seen=nil
     if sound then return staticResult(sound,actor) end
+    if initialLead then
+        if not config.levelDiff or math.abs(initialLead.z-z)<=config.levelDiff then
+            local result=staticResult(initialLead,actor)
+            if result.dist>2 then return result end
+            if A.finishInitialLead then A.finishInitialLead(actor,state,"arrived") else state.initialLead=nil end
+            state.search={x=initialLead.x,y=initialLead.y,z=initialLead.z,at=now,step=0}
+        end
+    end
     return empty()
+end
+-- Bandits' NPC lookup does not apply mustSee. During one of our active search
+-- objectives, don't pursue a distant NPC through a closed door or wall when
+-- another valid awareness target is available. Unknown APIs fail open.
+local function deferHiddenNPC(actor,target,enemy,playerTarget)
+    local state=A.memory[actor]
+    local brain=BanditBrain.Get(actor)
+    local program=brain and brain.program
+    local name=type(program)=="table" and program.name or program
+    if not state or state.brain~=brain or not state.initialLead or name~="Bandit"
+        or not eligible(actor,brain) or type(target)~="table" or not finite(target.dist)
+        or target.dist<=12 or not enemy or not instanceof(enemy,"IsoZombie")
+        or type(playerTarget)~="table" or not playerTarget.x or not playerTarget.y or not playerTarget.z then return false end
+    if not BanditBrain.Get(enemy) then return false end -- never filter ordinary zombies
+    local attacker=actor:getAttackedBy()
+    if attacker==enemy then return false end -- preserve native response to the attacker
+    local result=LosUtil.lineClear(actor:getCell(),math.floor(actor:getX()),math.floor(actor:getY()),math.floor(actor:getZ()),
+        math.floor(enemy:getX()),math.floor(enemy:getY()),math.floor(enemy:getZ()),false)
+    local classification=tostring(result)
+    return classification=="Blocked" or classification=="ClearThroughClosedDoor"
 end
 -- Only intercept lookups made by current Bandits target selection. Direct
 -- location queries (escape, companion and scripted flows) keep their original semantics.
@@ -265,11 +295,12 @@ if not A.originalTarget then
         if A.insideTarget then return originalTarget(actor,config) end
         local previous=BanditUtils.GetClosestPlayerLocation
         if type(previous)~="function" then return originalTarget(actor,config) end
+        local playerTarget
         local scoped=function(character,options)
             local ok,result=pcall(A.lookup,character,options,previous)
-            if ok then return result end
+            if ok then playerTarget=result;return result end
             if not A.lookupWarning then
-                print("[Bandits - Stealth AI] awareness lookup failed; using Bandits lookup: "..tostring(result))
+                print("[Bandits Stealth AI] awareness lookup failed; using Bandits lookup: "..tostring(result))
                 A.lookupWarning=true
             end
             return previous(character,options)
@@ -279,6 +310,11 @@ if not A.originalTarget then
         A.insideTarget=false
         if BanditUtils.GetClosestPlayerLocation==scoped then BanditUtils.GetClosestPlayerLocation=previous end
         if not ok then error(target,0) end
+        local checked,defer=pcall(deferHiddenNPC,actor,target,enemy,playerTarget)
+        if checked and defer then
+            local playerEnemy=playerTarget.id and BanditPlayer.GetPlayerById(playerTarget.id) or nil
+            return playerTarget,playerEnemy
+        end
         return target,enemy
     end
     BanditUtils.GetTarget=A.targetWrapper
