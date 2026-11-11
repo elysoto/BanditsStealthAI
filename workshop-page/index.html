@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bandits Stealth AI — Workshop preview</title><style>
+body{background:#1b2838;color:#d6d7d8;font:16px/1.6 Arial,sans-serif;margin:0}
+main{max-width:900px;margin:auto;padding:30px}h1,h2{color:#fff}h1{margin-bottom:18px}
+.cover{width:240px;max-width:100%;float:right;margin:0 0 20px 30px}
+article{white-space:pre-line}h2{margin:1.3em 0 .2em;border-bottom:1px solid #52606c}
+ul{padding-left:23px}li{padding:2px 0}a{color:#74c9ec}@media(max-width:600px){.cover{float:none;margin:0}}
+</style><main><h1>Bandits Stealth AI [B42]</h1><img class="cover" src="preview.png" alt="Bandits Stealth AI Workshop cover"><article>Bandits should have to find you.
+
+Bandits Stealth AI makes ordinary hostile Bandits rely on what they can see and hear, then search the area when they lose track of you. Break line of sight, move quietly, and give them a reason to search somewhere else.
+
+<h2>How it works</h2>
+<ul>
+<li>Bandits use line of sight to spot you. Closed doors and walls can block their view; distance, darkness, weather, facing and movement affect detection.</li>
+<li>Sounds can draw their attention. After losing sight or hearing a sound, they can investigate the last known location and search nearby.</li>
+<li>A Bandit preparing to shoot can lose the shot if you get out of sight in time.</li>
+<li>Assault groups and certain Week One scenario attackers can receive a fixed location to investigate, so they have a reason to search without constantly knowing where you are.</li>
+<li>Bandit and Week One arrival markers are hidden by default. Restore them with the Hide Markers sandbox option.</li>
+</ul>
+
+Bandits can still spot you, hear you, pursue a lead or react to other threats. Some scripted or combat behavior can use different targeting, so this does not eliminate every instance of NPC awareness through obstacles.
+
+<h2>Requirements and compatibility</h2>
+<ul>
+<li>Requires <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3268487204">Bandits NPC</a>.</li>
+<li>Supports <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3403180543">Bandits Week One</a>. Cash Out and The Drunkard receive scenario-specific search objectives.</li>
+<li>Incompatible with YANMC Bandits Core. Disable it and modules that depend on it when using this mod.</li>
+<li>Other mods that replace Bandits targeting or shooting functions may interfere.</li>
+</ul>
+
+<h2>Optional HEF compatibility</h2>
+If you use <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3672792485">Helicopter Event Expansion Framework</a>, also enable <strong>Bandits Stealth AI - HEF Compatibility</strong>. It excludes Bandits from HEF&#x27;s direct zombie-only targeting and effects. Environmental fires and explosions can still harm them. The module also hides HEF&#x27;s photosensitivity dialog; its flash effects and sandbox settings are unchanged.
+
+Do not enable this module alongside HEF - Bandits and YANMC Compatibility. It does not alter HEF&#x27;s schedule.
+
+<h2>Installation</h2>
+Enable <strong>Bandits Stealth AI</strong> and its required Bandits mod. Enable the separate HEF compatibility entry only if you use HEF. Restart the game after changing mods.
+
+Build 42.21–42.22. Single-player only for now.
+
+Mod ID: UnscriptedApocalypseAwareness
+Optional HEF Mod ID: BanditsStealthAIHEF
+</article></main></html>

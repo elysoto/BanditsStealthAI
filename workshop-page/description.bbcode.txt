@@ -1,0 +1,35 @@
+Bandits should have to find you.
+
+Bandits Stealth AI makes ordinary hostile Bandits rely on what they can see and hear, then search the area when they lose track of you. Break line of sight, move quietly, and give them a reason to search somewhere else.
+
+[h1]How it works[/h1]
+[list]
+[*]Bandits use line of sight to spot you. Closed doors and walls can block their view; distance, darkness, weather, facing and movement affect detection.
+[*]Sounds can draw their attention. After losing sight or hearing a sound, they can investigate the last known location and search nearby.
+[*]A Bandit preparing to shoot can lose the shot if you get out of sight in time.
+[*]Assault groups and certain Week One scenario attackers can receive a fixed location to investigate, so they have a reason to search without constantly knowing where you are.
+[*]Bandit and Week One arrival markers are hidden by default. Restore them with the Hide Markers sandbox option.
+[/list]
+
+Bandits can still spot you, hear you, pursue a lead or react to other threats. Some scripted or combat behavior can use different targeting, so this does not eliminate every instance of NPC awareness through obstacles.
+
+[h1]Requirements and compatibility[/h1]
+[list]
+[*]Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3268487204]Bandits NPC[/url].
+[*]Supports [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3403180543]Bandits Week One[/url]. Cash Out and The Drunkard receive scenario-specific search objectives.
+[*]Incompatible with YANMC Bandits Core. Disable it and modules that depend on it when using this mod.
+[*]Other mods that replace Bandits targeting or shooting functions may interfere.
+[/list]
+
+[h1]Optional HEF compatibility[/h1]
+If you use [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3672792485]Helicopter Event Expansion Framework[/url], also enable [b]Bandits Stealth AI - HEF Compatibility[/b]. It excludes Bandits from HEF's direct zombie-only targeting and effects. Environmental fires and explosions can still harm them. The module also hides HEF's photosensitivity dialog; its flash effects and sandbox settings are unchanged.
+
+Do not enable this module alongside HEF - Bandits and YANMC Compatibility. It does not alter HEF's schedule.
+
+[h1]Installation[/h1]
+Enable [b]Bandits Stealth AI[/b] and its required Bandits mod. Enable the separate HEF compatibility entry only if you use HEF. Restart the game after changing mods.
+
+Build 42.21–42.22. Single-player only for now.
+
+Mod ID: UnscriptedApocalypseAwareness
+Optional HEF Mod ID: BanditsStealthAIHEF
